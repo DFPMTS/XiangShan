@@ -56,6 +56,7 @@ class VirtualLoadQueue(implicit p: Parameters) extends XSModule
 
     val lqDeqRobIdx = Output(new RobPtr)
     val lqDeqUopIdx = Output(UopIdx())
+    val robHeadPtr  = Input(new RobPtr)
   })
 
   println("VirtualLoadQueue: size: " + VirtualLoadQueueSize)
@@ -98,6 +99,8 @@ class VirtualLoadQueue(implicit p: Parameters) extends XSModule
     robIdx(i).needFlush(io.redirect) && allocated(i)
   })))
   val lastNeedCancel = GatedValidRegNext(needCancel)
+  val cancelCommitted = VecInit((0 until VirtualLoadQueueSize).map(i => needCancel(i) && isBefore(robIdx(i), io.robHeadPtr)))
+  XSError(cancelCommitted.asUInt.orR, p"VirtualLoadQueue: redirect cancels committed entries ${Binary(cancelCommitted.asUInt)}\n")
   val enqCancel = canEnqueue.zip(io.enq.req).map{case (v , x) =>
     v && x.bits.robIdx.needFlush(io.redirect)
   }
